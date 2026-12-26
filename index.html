@@ -1310,8 +1310,8 @@ function vueEcoles(v){
   v.append(el("p","Fiches de vos écoles clientes. Le prix se fixe par élève et par an dans le contrat avec chaque promoteur."));
   const cur=data.ecoles.find(x=>x.id===ee)||{};
   v.append(el("h2",ee?"Fiche : "+cur.nom:"Nouvelle école cliente"));
-  const f=form([["nom","Nom de l'école","text"],["promoteur","Promoteur","text"],["mdpprom","Mot de passe du promoteur (6 caractères minimum, à la création)","password",1],["contact","Téléphone du promoteur","tel",1],["contrat","Date du contrat","date",1],["prix","Prix par élève et par an","number"],["devise","Devise",["USD","CDF"]],["sous","Élèves sous contrat","number"],["paie","Paiement de l'abonnement",PAIE]],cur,ee?"Enregistrer la fiche":"Ajouter l'école",async o=>{
-    o.prix=Number(o.prix);o.sous=Math.round(Number(o.sous));if(!(o.prix>=0)||!(o.sous>=0))return say("Prix et nombre d'élèves doivent être positifs.");
+  const f=form([["nom","Nom de l'école","text"],["promoteur","Promoteur","text"],["mdpprom","Mot de passe du promoteur (6 caractères minimum, à la création)","password",1],["contact","Téléphone du promoteur","tel",1],["contrat","Date du contrat","date",1],["prix","Prix par élève et par an","number"],["devise","Devise",["USD","CDF"]],["sous","Élèves sous contrat (vide = illimité)","number",1],["paie","Paiement de l'abonnement",PAIE]],cur,ee?"Enregistrer la fiche":"Ajouter l'école",async o=>{
+    o.prix=Number(o.prix);o.sous=(o.sous===""||o.sous==null)?null:Math.round(Number(o.sous));if(!(o.prix>=0)||(o.sous!==null&&!(o.sous>=0)))return say("Prix et nombre d'élèves doivent être positifs.");
     const {id,...rest}=cur;let cle=cur.cle;
     if(!cle){const pris=new Set(licences().map(l=>l.cle));do{cle=String(Math.floor(100000+Math.random()*900000))}while(pris.has(cle))}
     {const mp=o.mdpprom;delete o.mdpprom;if(!cur.cle&&(!mp||mp.length<6))return say("Saisissez un mot de passe d'au moins 6 caractères pour le promoteur.");
@@ -1321,11 +1321,11 @@ function vueEcoles(v){
   num(f,"prix","0.01","0");num(f,"sous","1","0");v.append(el("p",ee&&cur.cle?"Clé de licence de cette école : "+cur.cle+" (à transmettre au promoteur)":"La clé de licence est créée automatiquement à l'enregistrement."));v.append(f);if(ee)v.append(bouton("Abandonner la modification",()=>{ee=null;sale=false;build()}));
   v.append(el("h2","Écoles"));
   v.append(table(["Logo","École","Promoteur","Licence","Prix / élève / an","Sous contrat","Inscrits","Total annuel","Paiement",""],data.ecoles.map(e=>{
-    const n=compteEl(e),tot=e.prix*e.sous,c=el("div");let s=false;
+    const n=compteEl(e),ill=e.sous==null,tot=ill?null:e.prix*e.sous,c=el("div");let s=false;
     const lg=el("div");if(e.logo){const g=el("img");g.src=e.logo;g.alt="Logo de "+e.nom;g.style.cssText="height:36px;max-width:60px;object-fit:contain;background:#fff;border-radius:4px";lg.append(g)}
     lg.append(bouton(e.logo?"Changer":"Logo",()=>choisirImg(300,async d=>{const {id,...r}=e;if(await save("ecoles",id,{...r,logo:d})){if(compteEl(e)!==null){const {id:i2,...p}=PS("ecole");await save("parametres","ecole",{...p,logo:d})}build()}})));
     c.append(bouton("Modifier",()=>{ee=e.id;sale=false;build();window.scrollTo(0,0)}));const b=bouton("Retirer",async()=>{if(!s){s=true;b.textContent="Confirmer";return}if(await save("ecoles",e.id,null))build()});c.append(b);
-    return[lg,e.nom,[e.promoteur,e.contact].filter(Boolean).join(" · "),e.cle||"—",fmt(e.prix,e.devise),e.sous,n===null?"—":(n>e.sous?n+" (dépassement)":n),fmt(tot,e.devise),e.paie,c]}),"Aucune école. Ajoutez votre première cliente."))
+    return[lg,e.nom,[e.promoteur,e.contact].filter(Boolean).join(" · "),e.cle||"—",fmt(e.prix,e.devise),ill?"Illimité":e.sous,n===null?"—":(!ill&&n>e.sous?n+" (dépassement)":n),ill?"Selon les inscrits":fmt(tot,e.devise),e.paie,c]}),"Aucune école. Ajoutez votre première cliente."))
 }
 
 /* ----- atelier : modèles de bulletin ----- */
